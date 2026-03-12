@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Missy GPT V3</title>
+    <style>
+        :root { --main-pink: #ffdae0; --dark-pink: #ff8fa3; }
+        body { background-color: var(--main-pink); color: #5d4037; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { width: 100%; max-width: 550px; background: rgba(255,255,255,0.8); padding: 20px; border-radius: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .tab-group { margin-bottom: 15px; }
+        .tab { padding: 10px 20px; cursor: pointer; background: white; border: 2px solid var(--dark-pink); border-radius: 20px; color: var(--dark-pink); }
+        .tab.active { background: var(--dark-pink); color: white; }
+        .input-area { background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px; border: 2px dashed var(--dark-pink); }
+        .member-item { background: white; margin: 8px 0; padding: 10px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .name-input-box { border: none; border-bottom: 2px solid var(--main-pink); background: transparent; width: 100px; font-weight: bold; }
+        .btn-match { background: #ff4081; color: white; width: 100%; font-size: 20px; padding: 15px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        #result { margin-top: 20px; text-align: center; font-size: 22px; color: #d81b60; font-weight: bold; }
+        .del-btn { background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; }
+        select { font-size: 11px; padding: 2px; border-radius: 5px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+    <h1>🌸 Missy GPT V3 🌸</h1>
+
+    <div class="tab-group">
+        <button id="tabTue" class="tab active" onclick="switchDay('Tue')">火曜メンバー</button>
+        <button id="tabThu" class="tab" onclick="switchDay('Thu')">木曜メンバー</button>
+    </div>
+
+    <div class="container">
+        <div class="input-area">
+            <span style="font-size:12px; display:block; margin-bottom:5px;">✨ メンバーを新規追加</span>
+            <select id="rankInput"><option value="上級">上級</option><option value="初級">初級</option></select>
+            <input type="text" id="newNameInput" placeholder="お名前">
+            <button onclick="addMember()" style="background:var(--dark-pink); color:white; border:none; padding:8px 15px; border-radius:15px; cursor:pointer;">追加</button>
+        </div>
+
+        <p style="font-size: 12px; color: #e91e63; margin-left: 10px;">▼ 名簿（名前を変えると自動保存されます）</p>
+        <div id="memberList"></div>
+<button onclick="addEmptySlot()" style="background:white; color:var(--dark-pink); border:1px solid var(--dark-pink); padding:5px 10px; border-radius:10px; cursor:pointer; font-size:12px; margin-bottom:10px;">
+    ＋ 名前入力枠を増やす
+</button>
+        <button class="btn-match" onclick="makeMatch()">✨ 組み合わせる ✨</button>
+        <div id="result"></div>
+    </div>
+
+<script>
+    let currentDay = 'Tue';
+
+    // 【1. いつメンの定義（箱の元ネタ）】
+    const defaultData = {
+        Tue: [
+            { name: "固定枠1", rank: "上級", restFreq: "2" },
+            { name: "固定枠2", rank: "上級", restFreq: "2" },
+            { name: "固定枠3", rank: "初級", restFreq: "2" },
+            { name: "固定枠4", rank: "初級", restFreq: "2" },
+            { name: "固定枠5", rank: "初級", restFreq: "2" }
+        ],
+        Thu: [
+            { name: "木曜枠1", rank: "上級", restFreq: "2" },
+            { name: "木曜枠2", rank: "初級", restFreq: "2" }
+        ]
+    };
+
+    // 【2. データの読み込み】名前をV3に変えたので強制リセットされます！
+    let data = JSON.parse(localStorage.getItem('MissyV3Data')) || defaultData;
+
+    function saveAndRender() {
+        localStorage.setItem('MissyV3Data', JSON.stringify(data));
+        render();
+    }
+
+    function switchDay(day) {
+        currentDay = day;
+        render();
+    }
+
+    function addMember() {
+        const nameIn = document.getElementById('newNameInput');
+        const rankIn = document.getElementById('rankInput');
+        if (!nameIn.value) return;
+        data[currentDay].push({ name: nameIn.value, rank: rankIn.value, restFreq: "2" });
+        nameIn.value = '';
+        saveAndRender();
+    }
+// 名前が空っぽの「固定枠」を1つだけ追加する命令
+function addEmptySlot() {
+    // 1. 名前が空のデータを1人分、今の曜日のリストに放り込む（push）
+    data[currentDay].push({ name: "", rank: "初級", restFreq: "2" });
+    
+    // 2. 保存して画面を更新！
+    saveAndRender();
+}
+    function deleteMember(index) {
+        data[currentDay].splice(index, 1);
+        saveAndRender();
+    }
+// ページを開いた瞬間にパスワードを聞く
+const password = prompt("🌸 合言葉を入れてな！");
+
+if (password !== "missy777") { // ← 好きなパスワードに変更してな
+    alert("パスワードが違うで！");
+    document.body.innerHTML = "<h1>アクセス禁止やで 🙅‍♀️</h1>";
+}
+    function render() {
+        document.getElementById('tabTue').className = (currentDay === 'Tue') ? 'tab active' : 'tab';
+        document.getElementById('tabThu').className = (currentDay === 'Thu') ? 'tab active' : 'tab';
+
+        const listDiv = document.getElementById('memberList');
+        listDiv.innerHTML = '';
+
+        data[currentDay].forEach((m, index) => {
+            listDiv.innerHTML += `
+                <div class="member-item">
+                    <span>
+                        <input type="text" class="name-input-box" value="${m.name}" placeholder="名前未定"
+                               onchange="data['${currentDay}'][${index}].name = this.value; saveAndRender();">
+                        <small>(${m.rank})</small>
+                    </span>
+                    <div>
+                        <select onchange="data['${currentDay}'][${index}].restFreq = this.value; saveAndRender();">
+                            <option value="1" ${m.restFreq == "1" ? 'selected' : ''}>連戦OK</option>
+                            <option value="2" ${m.restFreq == "2" ? 'selected' : ''}>1回おき休</option>
+                            <option value="3" ${m.restFreq == "3" ? 'selected' : ''}>2回対戦・1回休</option>
+                            <option value="4" ${m.restFreq == "4" ? 'selected' : ''}>3回対戦・1回休</option>
+                        </select>
+                        <button class="del-btn" onclick="deleteMember(${index})">×</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function makeMatch() {
+        // 名前が入っている人だけを抽出
+        let players = data[currentDay].filter(p => p.name.trim() !== "" && p.name !== "名前未定");
+        
+        if (players.length < 4) {
+            alert("名前を4人以上入力してください！");
+            return;
+        }
+
+        // シャッフルして上級・初級で分ける（簡易版）
+        players.sort(() => Math.random() - 0.5);
+        
+        document.getElementById('result').innerHTML = `
+            ${players[0].name} & ${players[1].name} <br>
+            <span style="font-size:15px;">💖 VS 💖</span><br>
+            ${players[2].name} & ${players[3].name}
+        `;
+    }
+
+    render();
+</script>
+</body>
+</html>
